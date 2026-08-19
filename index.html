@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A GitHub Pages-ready mathematical research reading tracker with LaTeX notes and PDF export." />
+  <title>Research Reading Notebook</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/computer-modern@0.1.3/cmu-serif.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/computer-modern@0.1.3/cmu-typewriter-text.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        packages: {'[+]': ['ams']}
+      },
+      svg: { fontCache: 'global' },
+      startup: { typeset: false }
+    };
+  </script>
+  <script async id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Paper library">
+      <div class="brand-block">
+        <div class="brand-mark">RN</div>
+        <div>
+          <h1>Reading Notebook</h1>
+          <p>Mathematical research tracker</p>
+        </div>
+      </div>
+
+      <div class="sidebar-controls">
+        <label class="search-wrap" for="searchInput">
+          <span class="sr-only">Search papers</span>
+          <input id="searchInput" type="search" placeholder="Search papers, authors, venues…" autocomplete="off" />
+        </label>
+
+        <div class="filter-row">
+          <select id="categoryFilter" aria-label="Filter by category">
+            <option value="all">All categories</option>
+          </select>
+          <select id="statusFilter" aria-label="Filter by reading status">
+            <option value="all">All statuses</option>
+            <option value="not-started">Not started</option>
+            <option value="skimming">Skimming</option>
+            <option value="reading">Reading</option>
+            <option value="read">Read</option>
+            <option value="reviewed">Reviewed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="library-summary" id="librarySummary"></div>
+      <nav id="paperList" class="paper-list" aria-label="Research papers"></nav>
+
+      <div class="sidebar-footer">
+        <button class="ghost-button" id="addPaperBtn" type="button">+ Add custom paper</button>
+        <button class="ghost-button" id="backupBtn" type="button">Export JSON backup</button>
+        <label class="ghost-button file-button" for="importInput">Import JSON backup</label>
+        <input id="importInput" type="file" accept="application/json,.json" hidden />
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">PhD research reading system</p>
+          <h2 id="viewTitle">Dashboard</h2>
+        </div>
+        <div class="topbar-actions">
+          <button class="secondary-button" id="exportAllBtn" type="button">Save all notes as PDF</button>
+        </div>
+      </header>
+
+      <section id="dashboardView" class="view active-view" aria-labelledby="viewTitle">
+        <div class="hero-card">
+          <div>
+            <span class="pill">GitHub Pages ready</span>
+            <h3>One place for papers, mathematical notes, and research synthesis.</h3>
+            <p>
+              Select a paper from the left. Your notes save automatically in this browser. Write mathematics with
+              <code>$...$</code> for inline expressions or <code>$$...$$</code> for display equations.
+            </p>
+          </div>
+          <div class="hero-equation" id="heroEquation">$$\mathcal{E}(N,L) \lesssim C_1\rho^L + \frac{C_2}{\sqrt{N}}$$</div>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="dashboard-grid">
+          <section class="panel-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Priority queue</p>
+                <h3>Recommended next papers</h3>
+              </div>
+            </div>
+            <div id="priorityQueue" class="priority-list"></div>
+          </section>
+
+          <section class="panel-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Workflow</p>
+                <h3>How to use this notebook</h3>
+              </div>
+            </div>
+            <ol class="workflow-list">
+              <li>Choose a paper and set its status/progress.</li>
+              <li>Record assumptions, theorems, proof ideas, equations, and open questions.</li>
+              <li>Use LaTeX delimiters inside any note field and inspect the live mathematical preview.</li>
+              <li>Export one paper—or all completed notes—to the browser print dialog and choose <strong>Save as PDF</strong>.</li>
+              <li>Use JSON backup before clearing browser data or moving to another computer.</li>
+            </ol>
+          </section>
+        </div>
+      </section>
+
+      <section id="paperView" class="view" aria-live="polite">
+        <article class="paper-header-card">
+          <div class="paper-header-main">
+            <div class="paper-badges">
+              <span class="pill" id="paperCategory"></span>
+              <span class="pill subtle" id="paperPriority"></span>
+            </div>
+            <h3 id="paperTitle"></h3>
+            <p class="paper-authors" id="paperAuthors"></p>
+            <p class="paper-meta" id="paperMeta"></p>
+          </div>
+          <div class="paper-header-actions">
+            <button class="secondary-button" id="paperPdfBtn" type="button">Save this paper as PDF</button>
+            <button class="danger-link" id="deleteCustomBtn" type="button" hidden>Delete custom paper</button>
+          </div>
+        </article>
+
+        <section class="progress-card panel-card">
+          <div class="progress-fields">
+            <label>
+              Reading status
+              <select id="paperStatus">
+                <option value="not-started">Not started</option>
+                <option value="skimming">Skimming</option>
+                <option value="reading">Reading</option>
+                <option value="read">Read</option>
+                <option value="reviewed">Reviewed / synthesis complete</option>
+              </select>
+            </label>
+            <label>
+              Progress
+              <div class="range-wrap">
+                <input id="paperProgress" type="range" min="0" max="100" step="5" />
+                <output id="progressOutput">0%</output>
+              </div>
+            </label>
+            <div class="save-state">
+              <span class="save-dot"></span>
+              <span id="saveStateText">Saved locally</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="notes-layout">
+          <div id="noteEditors" class="note-editors"></div>
+
+          <aside class="preview-panel panel-card">
+            <div class="preview-sticky">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Live renderer</p>
+                  <h3>Mathematical preview</h3>
+                </div>
+              </div>
+              <div class="latex-help">
+                <code>$X_t$</code> inline &nbsp; · &nbsp; <code>$$\mathbb{E}[X]$$</code> display
+              </div>
+              <div id="livePreview" class="rendered-notes">
+                <p class="muted">Start typing in a note field. Your LaTeX will render here.</p>
+              </div>
+            </div>
+          </aside>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="addPaperDialog" class="paper-dialog">
+    <form method="dialog" id="addPaperForm">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Personal library</p>
+          <h3>Add a custom paper</h3>
+        </div>
+        <button class="icon-button" value="cancel" aria-label="Close">×</button>
+      </div>
+      <label>Title <input name="title" required /></label>
+      <label>Authors <input name="authors" placeholder="Author 1, Author 2" /></label>
+      <div class="dialog-grid">
+        <label>Year <input name="year" inputmode="numeric" /></label>
+        <label>Venue <input name="venue" /></label>
+      </div>
+      <label>Category <input name="category" value="Custom reading" /></label>
+      <div class="dialog-actions">
+        <button class="secondary-button" value="cancel" type="button" id="cancelDialogBtn">Cancel</button>
+        <button class="primary-button" value="default" type="submit">Add paper</button>
+      </div>
+    </form>
+  </dialog>
+
+  <section id="printArea" aria-hidden="true"></section>
+
+  <script src="app.js"></script>
+</body>
+</html>
